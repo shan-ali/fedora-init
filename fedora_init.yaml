@@ -57,6 +57,8 @@
     - ansible.builtin.import_tasks: tasks/codecs.yaml
     - ansible.builtin.import_tasks: tasks/nvidia.yaml
     - ansible.builtin.import_tasks: tasks/packages.yaml
+    - ansible.builtin.import_tasks: tasks/games.yaml
+      tags: games
     - ansible.builtin.import_tasks: tasks/brave.yaml
     - ansible.builtin.import_tasks: tasks/fonts.yaml
     - ansible.builtin.import_tasks: tasks/development.yaml

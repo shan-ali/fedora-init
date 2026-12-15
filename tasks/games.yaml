@@ -1,0 +1,79 @@
+# relies on the Flathub remote added in packages.yaml
+- name: Install games applications with flatpak
+  community.general.flatpak:
+    name:
+      - it.mq1.TinyWiiBackupManager
+      - net.pcsx2.PCSX2
+    state: present
+
+# install itgmania
+# https://github.com/itgmania/itgmania#linux
+# installed from the release tarball: there is no Flathub or Fedora package
+# to upgrade, change both the version and the checksum
+- name: Set ITGmania release
+  ansible.builtin.set_fact:
+    itgmania_version: 1.3.0
+    itgmania_checksum: sha256:af8085a78f5891290e8e57bd72415fb7ee60eed2dc045425a05255e88195fe0b
+
+- name: Install ITGmania dependencies
+  ansible.builtin.dnf:
+    name:
+      - gdk-pixbuf2
+      - gtk3
+      - libglvnd-glx
+      - libglvnd-opengl
+      - libusb-compat-0.1
+      - libXinerama
+      - libXrandr
+      - libXtst
+      - mesa-libGLU
+      - pulseaudio-libs
+    state: present
+  become: true
+
+- name: Check if this ITGmania version is already installed
+  ansible.builtin.stat:
+    path: "/opt/itgmania/.installed-{{ itgmania_version }}"
+  register: itgmania_marker
+
+- name: Install ITGmania
+  when: not itgmania_marker.stat.exists
+  become: true
+  block:
+    # /var/tmp rather than /tmp, which is held in RAM on Fedora
+    - name: Create ITGmania download directory
+      ansible.builtin.tempfile:
+        path: /var/tmp
+        prefix: itgmania.
+        state: directory
+      register: itgmania_tmp
+
+    - name: Download ITGmania
+      ansible.builtin.get_url:
+        url: "https://github.com/itgmania/itgmania/releases/download/v{{ itgmania_version }}/ITGmania-{{ itgmania_version }}-Linux.tar.gz"
+        dest: "{{ itgmania_tmp.path }}/itgmania.tar.gz"
+        checksum: "{{ itgmania_checksum }}"
+        mode: '0644'
+
+    - name: Extract ITGmania
+      ansible.builtin.unarchive:
+        src: "{{ itgmania_tmp.path }}/itgmania.tar.gz"
+        dest: "{{ itgmania_tmp.path }}"
+        remote_src: true
+
+    # installs to /opt/itgmania and adds the application menu entry
+    - name: Run ITGmania setup script
+      ansible.builtin.command:
+        cmd: "{{ itgmania_tmp.path }}/ITGmania-{{ itgmania_version }}-Linux/setup.sh"
+
+    - name: Record the installed ITGmania version
+      ansible.builtin.copy:
+        content: ""
+        dest: "/opt/itgmania/.installed-{{ itgmania_version }}"
+        mode: '0644'
+  always:
+    - name: Remove ITGmania download directory
+      ansible.builtin.file:
+        path: "{{ itgmania_tmp.path }}"
+        state: absent
+      when: itgmania_tmp.path is defined

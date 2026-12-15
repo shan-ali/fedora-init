@@ -53,8 +53,6 @@
   community.general.flatpak:
     name:
       - org.gimp.GIMP
-      - it.mq1.TinyWiiBackupManager
-      - net.pcsx2.PCSX2
       - com.github.qarmin.czkawka
     state: present
   tags: extras

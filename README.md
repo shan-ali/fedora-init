@@ -13,11 +13,12 @@ fedora-init/
     ├── codecs.yaml          # ffmpeg swap and multimedia codec group
     ├── nvidia.yaml          # NVIDIA drivers, services, and nvtop
     ├── packages.yaml        # dnf packages, flatpaks (minimal + extras)
+    ├── games.yaml           # game-related flatpaks, ITGmania
     ├── vscode.yaml          # Visual Studio Code
     ├── brave.yaml           # Brave Origin browser
     ├── fonts.yaml           # Microsoft Core Fonts
     ├── gnome-extensions.yaml # GNOME shell extensions via gext
-    └── development.yaml     # build deps, pyenv, uv, Docker, kubectl, kind
+    └── development.yaml     # build deps, pyenv, uv, Docker, kubectl, kind, psql, pgAdmin
 ```
 
 ### fedora_init.yaml
@@ -50,7 +51,14 @@ General application installs and removals:
 - Installs `gnome-tweaks`, `ffmpegthumbnailer`, `vlc`, `libreoffice-writer`, `libreoffice-calc`
 - Removes unwanted GNOME apps (tour, contacts, maps, weather, help, and others)
 - Adds Flathub and installs a minimal set of flatpak apps: Spotify, Flatseal, GNOME Extensions
-- Installs extra flatpak apps tagged `extras` (skippable for a leaner setup): GIMP, Tiny Wii Backup Manager, PCSX2, Czkawka
+- Installs extra flatpak apps tagged `extras` (skippable for a leaner setup): GIMP, Czkawka
+
+### tasks/games.yaml
+
+- Installs game-related flatpak apps, tagged `games`: Tiny Wii Backup Manager, PCSX2
+- Uses the Flathub remote added in `tasks/packages.yaml`, so it is imported after that file
+- Installs [ITGmania](https://github.com/itgmania/itgmania) and its dependencies from the upstream release tarball into `/opt/itgmania` (there is no Flathub or Fedora package); skipped if that version is already installed
+- To upgrade ITGmania, change `itgmania_version` and `itgmania_checksum` in the task file
 
 ### tasks/vscode.yaml
 
@@ -91,19 +99,23 @@ Developer toolchain setup:
 - Adds the current user to the `docker` group
 - Adds the Kubernetes package repository and installs `kubectl` (with bash completion)
 - Installs [kind](https://kind.sigs.k8s.io/) from the upstream release binary into `/usr/local/bin` (the Fedora `kind` package requires `docker-cli`, which `docker-ce-cli` does not provide)
+- Installs the PostgreSQL client (`psql`)
+- Adds the pgAdmin package repository and installs the pgAdmin 4 desktop app
 
 ## Tags
 
-Two tags allow trimming the install for a leaner setup:
+Three tags allow trimming the install for a leaner setup:
 
-- `extras` — optional flatpak apps in `tasks/packages.yaml` (GIMP, Tiny Wii Backup Manager, PCSX2, Czkawka)
-- `development` — everything in `tasks/development.yaml` and `tasks/vscode.yaml` (build deps, pyenv, uv, Docker, kubectl, kind, VS Code)
+- `extras` — optional flatpak apps in `tasks/packages.yaml` (GIMP, Czkawka)
+- `games` — everything in `tasks/games.yaml` (Tiny Wii Backup Manager, PCSX2, ITGmania)
+- `development` — everything in `tasks/development.yaml` and `tasks/vscode.yaml` (build deps, pyenv, uv, Docker, kubectl, kind, psql, pgAdmin, VS Code)
 
-Skip either or both with `--skip-tags`:
+Skip any combination with `--skip-tags`:
 
 ```
+ansible-playbook fedora_init.yaml --skip-tags games --ask-become-pass
 ansible-playbook fedora_init.yaml --skip-tags extras --ask-become-pass
-ansible-playbook fedora_init.yaml --skip-tags extras,development --ask-become-pass
+ansible-playbook fedora_init.yaml --skip-tags extras,games,development --ask-become-pass
 ```
 
 ## Prerequisites
